@@ -1,0 +1,5 @@
+# session-checkpoint internals — not part of the published tool
+conversation/
+.save_and_ship/
+.project/
+CONTINUE.md
