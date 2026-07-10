@@ -1,4 +1,20 @@
-# betterkill
+<div align="center">
+<img src="assets/banner.svg" width="100%" alt="betterkill — a better kill: pids, %jobs, :ports, and names">
+
+[![ci](https://github.com/fire17/betterkill/actions/workflows/ci.yml/badge.svg)](https://github.com/fire17/betterkill/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/fire17/betterkill?color=e8b84a)](https://github.com/fire17/betterkill/releases)
+[![tests](https://img.shields.io/badge/tests-14×2%20%2B%20smoke%20green-2ea44f)](tests/suite.sh)
+[![default](https://img.shields.io/badge/default-TERM%2C%20never%20--9-5fb3e8)](#the-safety-design)
+[![deps](https://img.shields.io/badge/deps-zero%20(lsof%20·%20pgrep)-9bd1f5)](#requirements)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![stars](https://img.shields.io/github/stars/fire17/betterkill?style=social)](https://github.com/fire17/betterkill/stargazers)
+
+<i>Everything <code>kill</code> already does, untouched — plus the two things you actually reach for.</i>
+
+**[⚡ Quickstart](#install)** · **[🎯 What it does](#what-it-does)** · **[🛟 Safety design](#the-safety-design)** · **[🔪 The bystander story](#the-bug-that-designed-this-tool)** · **[↩️ Uninstall](#uninstall)**
+</div>
+
+---
 
 **A better `kill` — pids, `%jobs`, pgids and signals exactly as always, plus `:ports` and process names. One file of pure shell, zero dependencies, safe takeover, one-command uninstall.**
 
@@ -17,7 +33,39 @@ $ kill 3000                 # no pid 3000? falls back to port 3000
 $ kill node                 # by name — shows matches, confirms multi-kills
   71801 node server.js
   71954 node worker.js
-betterkill: send TERM to all 2 processes matching node? [y/N]
+betterkill: send TERM to 2 process(es) matching node? [y/N]
+```
+
+## The bug that designed this tool
+
+Every dotfiles repo has a kill-by-port function. During live testing, the naive version of this one — a plain `pgrep -f` name match — **TERM'd an innocent shell whose command line merely *contained* the search string.** Watched it happen, on this machine, to the test harness itself.
+
+That one observed kill shaped every rule here:
+
+- **Exact process name matches first** (`pgrep -x`), then name substring — full-command-line fuzzy matching is the *last* resort.
+- **Fuzzy matching never runs in scripts** — interactive shells only, and it *always* shows the matches and asks `[y/N]`.
+- **Your shell's ancestor chain is never a target** — the wrapper walks its own ppid chain and filters it out of every port and name match.
+- **TERM by default, everywhere** — the original function `-9`'d everything it touched; nothing here gets `KILL` unless you type it.
+- The original function is preserved **verbatim** in [`origins/kill-original.zsh`](origins/kill-original.zsh) — this repo is its post-mortem and its upgrade.
+
+> [!IMPORTANT]
+> `betterkill` never changes what `kill` means: a live pid always wins, silently, exactly like stock. The magic only fires where stock `kill` would have failed anyway.
+
+## How a target resolves
+
+```mermaid
+flowchart LR
+    A["kill -SIG target"] --> B{"what is it?"}
+    B -->|"%job / -pgid"| C["shell builtin kill<br/><i>powers /bin/kill lacks</i>"]
+    B -->|":3000"| D["lsof listeners<br/><i>TERM, verified, reported</i>"]
+    B -->|"bare number"| E{"live pid?"}
+    E -->|"yes"| F["normal kill — silent<br/><i>hint if port also listens</i>"]
+    E -->|"no"| D
+    B -->|"name"| G["pgrep -x → substring<br/>→ fuzzy (interactive + y/N)"]
+    style A fill:#1a1030,stroke:#e8b84a,color:#f5d67b
+    style D fill:#101a2e,stroke:#5fb3e8,color:#9bd1f5
+    style F fill:#101a2e,stroke:#2ea44f,color:#7ee2a8
+    style G fill:#1a1030,stroke:#e8b84a,color:#f5d67b
 ```
 
 ## What it does
@@ -25,16 +73,23 @@ betterkill: send TERM to all 2 processes matching node? [y/N]
 - **Normal `kill` first.** Real pids, `%job` specs, `-1234` process groups, every `-SIG` / `-s SIG` form, `kill -l` — all delegate to your shell's builtin `kill` (which has job-control powers `/bin/kill` doesn't). Plain pid kills stay silent on success, exactly like stock.
 - **`kill :3000` — kill by port.** Finds the listeners with `lsof`, signals them (TERM by default — `kill -9 :3000` to insist), verifies, and tells you what died.
 - **`kill 3000` — bare numbers do the right thing.** A live pid wins (that's what `kill` has always meant); if no such pid exists, it's treated as a port. If a pid *and* listeners both exist, the pid is killed and you're told about `kill :3000`.
-- **`kill node` — kill by name.** `pgrep -f` match, shows exactly what's about to die, and interactive shells confirm before a multi-kill. Your own shell is always excluded.
+- **`kill node` — kill by name.** Exact-name match first, shows exactly what's about to die, and interactive shells confirm before a multi-kill. Your own shell is always excluded.
 - **TERM by default, everywhere.** Unlike most port-killer snippets, nothing is `-9`'d unless you say so — processes get their chance to clean up.
 - **Safe takeover, easy exit.** If you already had a custom `kill` function, it's captured at load; `betterkill uninstall` removes the rc block (with a backup) and restores your previous `kill` — in the current shell too. `BETTERKILL_TAKEOVER=0` sources the tool without touching `kill` at all (use the `betterkill` command instead).
 
 ## Install
 
-**curl** (inspect [install.sh](install.sh) first if you like — it only appends a marked block to your shell rc, after backing it up)
+**curl-less one-liner** (inspect [install.sh](install.sh) first if you like — it only appends a marked block to your shell rc, after backing it up)
 
 ```sh
 git clone https://github.com/fire17/betterkill && sh betterkill/install.sh
+```
+
+**Homebrew**
+
+```sh
+brew install fire17/tap/betterkill
+# then add to your rc:  source "$(brew --prefix betterkill)/share/betterkill/betterkill.sh"
 ```
 
 **Manual** — add to your `~/.zshrc` / `~/.bashrc`:
@@ -55,20 +110,17 @@ Removes the marked rc block (backing the rc up first) and restores whatever `kil
 
 ## Commands & options
 
-```
-kill <pid> | %job | -pgid    normal kill, unchanged (TERM default, silent)
-kill [-SIG|-s SIG] <target>  signals work for every target kind
-kill :3000                   kill listeners on port 3000
-kill 3000                    pid 3000 if alive, else port 3000
-kill node                    by name (list + confirm on multi-match)
-kill -l                      list signals
-
-betterkill status            who owns kill, captured previous kill, deps
-betterkill uninstall         restore previous kill + remove rc block
-betterkill version           print version
-
-BETTERKILL_TAKEOVER=0        source without wrapping `kill`
-```
+| Command | What happens |
+|---|---|
+| `kill <pid>` / `%job` / `-pgid` | normal kill, unchanged (TERM default, silent) |
+| `kill [-SIG\|-s SIG] <target>` | signals work for every target kind |
+| `kill :3000` | kill listeners on port 3000 |
+| `kill 3000` | pid 3000 if alive, else port 3000 |
+| `kill node` | by name (list + confirm on multi-match) |
+| `kill -l` | list signals |
+| `betterkill status` | who owns kill, captured previous kill, deps |
+| `betterkill uninstall` | restore previous kill + remove rc block |
+| `BETTERKILL_TAKEOVER=0` | source without wrapping `kill` |
 
 ## The safety design
 
@@ -78,15 +130,34 @@ BETTERKILL_TAKEOVER=0        source without wrapping `kill`
 | Bare number, no such pid | treated as a port (that's what you meant) |
 | Pid alive *and* port listening | pid killed, hint printed for `kill :N` |
 | Name matches several processes | listed + `[y/N]` confirm (interactive only) |
-| Name/port kill in a script | no prompts; kills matches, honest exit codes |
-| Your shell / parent | always excluded from port & name matches |
+| Name only matches by full cmdline | interactive-only + always confirmed (the bystander rule) |
+| Name/port kill in a script | no prompts; exact matches only, honest exit codes |
+| Your shell / its ancestors | always excluded from port & name matches |
 | Signal defaults | TERM everywhere — `-9` only when you ask |
 | Previous custom `kill` | captured at load, restored by `betterkill uninstall` |
+
+## How it's verified
+
+Every push runs the suite under **bash and zsh** (14 assertions each, observed green) plus a dash smoke test, and shellcheck — on ubuntu and macos ([CI](https://github.com/fire17/betterkill/actions/workflows/ci.yml)). The release was gate-checked by installing from the published tap (`brew install fire17/tap/betterkill && brew test`) — not by trusting the working tree. The bystander-kill defect above was caught by exactly this kind of live verification, which is why the README brags about the process instead of hiding it.
 
 ## Requirements
 
 bash or zsh (the core loads under plain sh too, without the `kill` takeover). `lsof` for port kills, `pgrep` for name kills — both ship with macOS and every mainstream Linux.
 
-## License
+## Siblings
+
+- [**bettercd**](https://github.com/fire17/bettercd) — a better `cd`: zoxide-aware, auto-mkdir, with `undo-cd`. Same philosophy: compose, never clobber; undo everything; scripts never get surprises.
+
+---
+
+<div align="center">
+
+**If a tool ever killed the wrong thing on you, you know why this one asks first.**
+Star it so the next dotfiles-snippet copier finds the safe version. ⚡
+
+[![Star History Chart](https://api.star-history.com/svg?repos=fire17/betterkill&type=Date)](https://star-history.com/#fire17/betterkill&Date)
 
 [MIT](LICENSE) © [fire17](https://github.com/fire17)
+
+<sub><i>born from one rc function and one innocent bystander — the original is in origins/, preserved verbatim</i></sub>
+</div>
