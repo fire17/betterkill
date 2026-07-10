@@ -12,6 +12,10 @@
 <i>Everything <code>kill</code> already does, untouched — plus the two things you actually reach for.</i>
 
 **[⚡ Quickstart](#install)** · **[🎯 What it does](#what-it-does)** · **[🛟 Safety design](#the-safety-design)** · **[🔪 The bystander story](#the-bug-that-designed-this-tool)** · **[↩️ Uninstall](#uninstall)**
+
+<img src="assets/demo-teaser.gif" width="720" alt="betterkill demo — kill :3000 kills whatever is listening on port 3000">
+
+<sub>▶ <a href="assets/demo.mp4">watch the full 82-second demo</a></sub>
 </div>
 
 ---
