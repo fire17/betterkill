@@ -13,7 +13,9 @@ for shell in bash zsh; do
     fi
 done
 
-# POSIX smoke: must source + print version under plain sh/dash (no takeover)
+# POSIX smoke: must source + print version under BOTH dash and sh — on macOS
+# sh is bash in posix mode, a different animal than dash (bettercd v0.2.0 sourced
+# fine under dash but broke under sh; test both, no break)
 for shell in dash sh; do
     if command -v "$shell" >/dev/null 2>&1; then
         ran=$((ran + 1))
@@ -22,7 +24,6 @@ for shell in dash sh; do
         else
             failed=$((failed + 1)); printf '>>> %s/smoke FAILED\n' "$shell" >&2
         fi
-        break
     fi
 done
 
