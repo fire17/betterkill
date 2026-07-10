@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1 — 2026-07-10
+
+- Beautiful `betterkill help`: colorized, sectioned (USAGE / COMMANDS / ENV /
+  EXAMPLE + safety line), tty-only colors honoring NO_COLOR; plain in scripts.
+
+
 ## v0.1.0 — 2026-07-10
 
 Initial release.

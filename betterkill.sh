@@ -22,7 +22,7 @@
 #   betterkill uninstall  restore your previous kill + remove the rc block
 #   BETTERKILL_TAKEOVER=0 before sourcing: define betterkill only, leave kill alone
 
-BETTERKILL_VERSION="0.1.0"
+BETTERKILL_VERSION="0.1.1"
 
 # --- previous-kill capture (runs once, at source time) ------------------------
 __betterkill_detect() {
@@ -224,23 +224,35 @@ betterkill() {
 }
 
 __betterkill_help() {
-    cat <<'__BK_EOF__'
-betterkill — a better kill: pids, %jobs, pgids, signals, :ports, names.
-
-  kill <pid>            normal kill (TERM), silent on success — as always
-  kill %1 / -1234       job specs / process groups (shell builtin powers)
-  kill -9 <target>      any -SIG / -s SIG works for every target kind
-  kill :3000            kill what's LISTENING on port 3000
-  kill 3000             pid 3000 if it exists, else port 3000
-  kill node             by name (lists matches; asks before multi-kill)
-  kill -l               list signals
-
-  betterkill status     who owns kill, captured previous kill, deps
-  betterkill uninstall  restore previous kill + remove rc block
-  betterkill version    print version
-
-  env: BETTERKILL_TAKEOVER=0   source without wrapping `kill`
-__BK_EOF__
+    # colors only on a tty, honoring NO_COLOR; plain text everywhere else
+    if [ -t 1 ] && [ -z "${NO_COLOR-}" ] && [ "${TERM-}" != dumb ]; then
+        _bh_T='\033[1;33m' _bh_S='\033[1;34m' _bh_C='\033[1;36m' _bh_G='\033[32m' _bh_D='\033[2m' _bh_R='\033[0m'
+    else
+        _bh_T='' _bh_S='' _bh_C='' _bh_G='' _bh_D='' _bh_R=''
+    fi
+    printf "\n  ${_bh_T}⚡ betterkill ${BETTERKILL_VERSION}${_bh_R} ${_bh_D}— a better kill: pids, %%jobs, :ports, and names${_bh_R}\n\n"
+    printf "  ${_bh_S}USAGE${_bh_R}\n"
+    printf "    ${_bh_C}%-22s${_bh_R} ${_bh_D}%s${_bh_R}\n" \
+        "kill <pid>"       "normal kill (TERM), silent on success — as always" \
+        "kill %1 / -1234"  "job specs / process groups (shell builtin powers)" \
+        "kill -9 <target>" "any -SIG / -s SIG works for every target kind" \
+        "kill :3000"       "kill what's LISTENING on port 3000" \
+        "kill 3000"        "pid 3000 if it exists, else port 3000" \
+        "kill node"        "by name (lists matches; asks before multi-kill)" \
+        "kill -l"          "list signals"
+    printf "\n  ${_bh_S}COMMANDS${_bh_R}\n"
+    printf "    ${_bh_C}%-22s${_bh_R} ${_bh_D}%s${_bh_R}\n" \
+        "betterkill status"    "who owns kill, captured previous kill, deps" \
+        "betterkill uninstall" "restore previous kill + remove rc block" \
+        "betterkill version"   "print version"
+    printf "\n  ${_bh_S}ENV${_bh_R}\n"
+    printf "    ${_bh_C}%-25s${_bh_R} ${_bh_D}%s${_bh_R}\n" \
+        "BETTERKILL_TAKEOVER=0" "source without wrapping kill"
+    printf "\n  ${_bh_S}EXAMPLE${_bh_R}\n"
+    printf "    ${_bh_G}\$ kill :3000${_bh_R}                   ${_bh_D}# dev server gone, no pid hunting${_bh_R}\n"
+    printf "    ${_bh_G}\$ kill -9 :3000${_bh_R}                ${_bh_D}# it really meant it${_bh_R}\n"
+    printf "\n  ${_bh_D}safety: TERM by default · fuzzy name-match asks first · your shell is never a target${_bh_R}\n"
+    printf "  ${_bh_D}https://github.com/fire17/betterkill${_bh_R}\n\n"
 }
 
 __betterkill_status() {
