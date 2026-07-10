@@ -5,7 +5,7 @@
 [![release](https://img.shields.io/github/v/release/fire17/betterkill?color=e8b84a)](https://github.com/fire17/betterkill/releases)
 [![tests](https://img.shields.io/badge/tests-14×2%20%2B%20smoke%20green-2ea44f)](tests/suite.sh)
 [![default](https://img.shields.io/badge/default-TERM%2C%20never%20--9-5fb3e8)](#the-safety-design)
-[![deps](https://img.shields.io/badge/deps-zero%20(lsof%20·%20pgrep)-9bd1f5)](#requirements)
+[![deps](https://img.shields.io/badge/deps-zero%20%28lsof%20·%20pgrep%29-9bd1f5)](#requirements)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![stars](https://img.shields.io/github/stars/fire17/betterkill?style=social)](https://github.com/fire17/betterkill/stargazers)
 
